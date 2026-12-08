@@ -36,6 +36,22 @@ globalassign <- function(...) {
   }
 }
 
+# Describes how this session loaded madrat, so a callr sub-process can load the same copy via
+# loadMadratInSubprocess. The test cwd cannot be used: under R CMD check it is inside madrat.Rcheck.
+madratLoadInfo <- function() {
+  list(dev = pkgload::is_dev_package("madrat"), path = getNamespaceInfo("madrat", "path"))
+}
+
+# Must be self-contained, it is shipped to the sub-process.
+loadMadratInSubprocess <- function(loadInfo) {
+  if (loadInfo$dev) {
+    pkgload::load_all(loadInfo$path, quiet = TRUE)
+  } else {
+    library(madrat, lib.loc = dirname(loadInfo$path))
+  }
+}
+environment(loadMadratInSubprocess) <- baseenv() # keep the test env out of the serialized function
+
 # Accumulating stdout reader for a callr background process. read_output_lines() is destructive, so
 # the lines have to be collected. waitFor fails if the process dies instead of waiting forever.
 processLog <- function(process, timeout = 60) { # timeout in seconds

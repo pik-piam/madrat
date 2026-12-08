@@ -2,12 +2,12 @@ test_that("toolFillYears works", {
   p <- magclass::maxample("pop")[1, , 1]
   expected <- new("magpie",
                   .Data = structure(c(696, 696, 735, 774, 812, 851,
-                                      889, 889), .Dim = c(1L, 8L, 1L),
-                                    .Dimnames = list(i = "AFR",
-                                                     t = c("y2003", "y2005", "y2007",
-                                                           "y2009", "y2011", "y2013",
-                                                           "y2015", "y2017"),
-                                                     scenario = "A2")))
+                                      889, 889), dim = c(1L, 8L, 1L),
+                                    dimnames = list(i = "AFR",
+                                                    t = c("y2003", "y2005", "y2007",
+                                                          "y2009", "y2011", "y2013",
+                                                          "y2015", "y2017"),
+                                                    scenario = "A2")))
   expect_identical(round(toolFillYears(p, paste0("y", seq(2003, 2017, 2)))), expected)
 })
 
@@ -54,16 +54,16 @@ test_that("toolTimeSpline works as expected", {
 
   o5 <- new("magpie", .Data = structure(c(513.1, 1314.4, 711.9, 1411.1, 920.9, 1499.2, 1146.2,
                                           1574.7, 1386, 1638.5, 1633.3, 1695.7),
-                                        .Dim = c(2L, 6L, 1L),
-                                        .Dimnames = list(i = c("AFR", "CPA"),
-                                                         t = c("y1995", "y2005", "y2015", "y2025", "y2035", "y2045"),
-                                                         scenario = "A2")))
+                                        dim = c(2L, 6L, 1L),
+                                        dimnames = list(i = c("AFR", "CPA"),
+                                                        t = c("y1995", "y2005", "y2015", "y2025", "y2035", "y2045"),
+                                                        scenario = "A2")))
   o3 <- new("magpie", .Data = structure(c(491.3, 1332, 715.5, 1408.1, 939.8, 1484.2, 1164, 1560.3,
                                           1388.3, 1636.5, 1612.5, 1712.6),
-                                        .Dim = c(2L, 6L, 1L),
-                                        .Dimnames = list(i = c("AFR", "CPA"),
-                                                         t = c("y1995", "y2005", "y2015", "y2025", "y2035", "y2045"),
-                                                         scenario = "A2")))
+                                        dim = c(2L, 6L, 1L),
+                                        dimnames = list(i = c("AFR", "CPA"),
+                                                        t = c("y1995", "y2005", "y2015", "y2025", "y2035", "y2045"),
+                                                        scenario = "A2")))
   ncr <- function(x) {
     getComment(x) <- NULL
     return(round(x, 1))
@@ -88,10 +88,10 @@ test_that("toolTimeSpline with peggedYears works as expected", {
   oPegged <- new("magpie",
                  .Data = structure(c(552.3, 1280.9, 731.5, 1393.9, 920.1, 1499.2, 1124.7,
                                      1591.7, 1346.6, 1670, 1577.2, 1741.2),
-                                   .Dim = c(2L, 6L, 1L),
-                                   .Dimnames = list(i = c("AFR", "CPA"),
-                                                    t = c("y1995", "y2005", "y2015", "y2025", "y2035", "y2045"),
-                                                    scenario = "A2")))
+                                   dim = c(2L, 6L, 1L),
+                                   dimnames = list(i = c("AFR", "CPA"),
+                                                   t = c("y1995", "y2005", "y2015", "y2025", "y2035", "y2045"),
+                                                   scenario = "A2")))
 
   ncr <- function(x) {
     getComment(x) <- NULL

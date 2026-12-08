@@ -22,7 +22,9 @@ functionCallString <- function(functionName, argumentValues) {
   if (nchar(callWithEvaluatedArgs) <= getConfig("maxLengthLogMessage")) {
     functionCallString <- callWithEvaluatedArgs
   } else {
-    functionCallString <- paste0(deparse(sys.call(-1)), collapse = "")
+    # sys.parent() instead of -1: callers often pass this lazily into toolstartmessage, so it
+    # is evaluated deeper in the stack (inside vcat)
+    functionCallString <- paste0(deparse(sys.call(sys.parent())), collapse = "")
     if (nchar(functionCallString) > getConfig("maxLengthLogMessage")) {
       functionCallString <- paste0(substr(callWithEvaluatedArgs, 1,
                                           getConfig("maxLengthLogMessage") - 3), "...")
