@@ -180,7 +180,8 @@ setConfig <- function(..., # nolint: cyclocomp_linter.
   if (!is.null(packages)) {
     packages <- unique(packages, fromLast = TRUE)
     if (.cfgchecks) {
-      missing <- setdiff(packages, rownames(installed.packages()))
+      # loaded namespaces count as available, so packages loaded via pkgload::load_all() are accepted
+      missing <- setdiff(packages, c(rownames(installed.packages()), loadedNamespaces()))
       if (length(missing) > 0) {
         stop("Setting \"packages\" can only be set to installed packages (missing: \"",
              paste(missing, collapse = "\", \""), "\")")
