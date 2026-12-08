@@ -141,7 +141,8 @@ test_that("pucCreate fails on an archive without pucFiles", {
     cat("released\n")
     flush(stdout())
   }, args = list(madratConfig = getConfig(), pucName = pucName, releaseFile = releaseFile,
-              loadInfo = madratLoadInfo(), loadMadrat = loadMadratInSubprocess))
+                 # helpers are defined in setup.R, which lintr does not see
+                 loadInfo = madratLoadInfo(), loadMadrat = loadMadratInSubprocess)) # nolint: object_usage_linter
 }
 
 test_that(".withLockedPuc grants exclusive access across processes", {

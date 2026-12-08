@@ -55,36 +55,37 @@ environment(loadMadratInSubprocess) <- baseenv() # keep the test env out of the 
 # Accumulating stdout reader for a callr background process. read_output_lines() is destructive, so
 # the lines have to be collected. waitFor fails if the process dies instead of waiting forever.
 processLog <- function(process, timeout = 60) { # timeout in seconds
-  log <- character(0)
+  state <- new.env()
+  state$log <- character(0)
   update <- function() {
-    log <<- c(log, process$read_output_lines())
-    log
+    state$log <- c(state$log, process$read_output_lines())
+    state$log
   }
   list(
     waitFor = function(message) {
       deadline <- Sys.time() + timeout
       repeat {
         if (message %in% update()) {
-          return(invisible(log))
+          return(invisible(state$log))
         }
         if (!process$is_alive()) {
           # read once more, the process may have printed the message right before exiting
           if (message %in% update()) {
-            return(invisible(log))
+            return(invisible(state$log))
           }
           stop("sub-process exited before printing '", message, "'\nstdout:\n",
-               paste(log, collapse = "\n"), "\nstderr:\n",
+               paste(state$log, collapse = "\n"), "\nstderr:\n",
                paste(process$read_all_error_lines(), collapse = "\n"))
         }
         if (Sys.time() > deadline) {
           stop("timed out after ", timeout, "s waiting for '", message, "'\nstdout:\n",
-               paste(log, collapse = "\n"))
+               paste(state$log, collapse = "\n"))
         }
         Sys.sleep(0.05)
       }
     },
     contains = function(message) message %in% update(),
-    get = function() log
+    get = function() state$log
   )
 }
 
