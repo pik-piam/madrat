@@ -34,8 +34,8 @@ test_that("NAs and Infs in input data are treated correctly", {
   pm2[2, 2, 2] <- NA
 
   ref <- new("magpie",
-             .Data = structure(c(Inf, 1837, 1559, NA), .Dim = c(1L, 2L, 2L),
-                               .Dimnames = list(i = "REG1", t = c("y1995", "y2005"), scenario = c("A2", "B1"))))
+             .Data = structure(c(Inf, 1837, 1559, NA), dim = c(1L, 2L, 2L),
+                               dimnames = list(i = "REG1", t = c("y1995", "y2005"), scenario = c("A2", "B1"))))
   expect_identical(noC(round(toolAggregate(pm2, map, partrel = TRUE))), ref)
 })
 

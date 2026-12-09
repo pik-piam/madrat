@@ -127,8 +127,8 @@ test_that("pucCreate fails on an archive without pucFiles", {
 # until releaseFile shows up. It prints "acquired" once it is inside the critical section and
 # "released" once it has left it again.
 .startLockHolder <- function(pucName, releaseFile) {
-  callr::r_bg(function(madratConfig, pucName, releaseFile) {
-    pkgload::load_all("../..")
+  callr::r_bg(function(madratConfig, pucName, releaseFile, loadInfo, loadMadrat) {
+    loadMadrat(loadInfo)
     do.call(madrat::setConfig, madratConfig)
 
     madrat:::.withLockedPuc(pucName, function() {
@@ -140,14 +140,14 @@ test_that("pucCreate fails on an archive without pucFiles", {
     })
     cat("released\n")
     flush(stdout())
-  }, args = list(madratConfig = getConfig(), pucName = pucName, releaseFile = releaseFile))
+  }, args = list(madratConfig = getConfig(), pucName = pucName, releaseFile = releaseFile,
+                 # helpers are defined in setup.R, which lintr does not see
+                 loadInfo = madratLoadInfo(), loadMadrat = loadMadratInSubprocess)) # nolint: object_usage_linter
 }
 
 test_that(".withLockedPuc grants exclusive access across processes", {
   skip_on_cran()
-  # "../.." (above) only locates the package source when this session has madrat loaded via
-  # pkgload::load_all() from that path. Under covr::package_coverage() tests run against a
-  # library()-installed copy in an unrelated temp dir, so the sub-process fails to load madrat.
+  # sub-processes under covr would load madrat without coverage instrumentation
   skip_on_covr()
 
   pucName <- "testlock_example.puc"
@@ -200,8 +200,8 @@ test_that("a second .withLockedPuc caller waits until the lock is released", {
   holderLog <- processLog(holder)
   holderLog$waitFor("acquired")
 
-  waiter <- callr::r_bg(function(madratConfig, pucName) {
-    pkgload::load_all("../..")
+  waiter <- callr::r_bg(function(madratConfig, pucName, loadInfo, loadMadrat) {
+    loadMadrat(loadInfo)
     do.call(madrat::setConfig, madratConfig)
 
     # "requesting" is printed immediately before the lock is requested, so that the only thing
@@ -212,7 +212,8 @@ test_that("a second .withLockedPuc caller waits until the lock is released", {
       cat("entered\n")
       flush(stdout())
     })
-  }, args = list(madratConfig = getConfig(), pucName = pucName))
+  }, args = list(madratConfig = getConfig(), pucName = pucName,
+                 loadInfo = madratLoadInfo(), loadMadrat = loadMadratInSubprocess))
   withr::defer(waiter$kill())
   waiterLog <- processLog(waiter)
 

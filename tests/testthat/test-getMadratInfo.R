@@ -25,7 +25,8 @@ test_that("getMadratInfo properly detects problems", {
   }
   globalassign("calcBla2")
   expect_warning(a <- getMadratInfo(packages = "madrat"),
-      "Following functions could not be found in the scope of packages to be checked.: .* calcUnknownType->calcBla2")
+                 paste0("Following functions could not be found in the scope of packages to be checked.: ",
+                        ".* calcUnknownType->calcBla2"))
 })
 
 

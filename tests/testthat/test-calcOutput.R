@@ -165,10 +165,10 @@ test_that("Standard workflow works", {
   fullTEST2 <- function(rev = 0, dev = "") {
     expectedOutput <- new("magpie",
                           .Data = structure(c(540, 490, 510, 331, 160, 210, 120, 50, 40, 10, 10, 10),
-                                            .Dim = c(12L, 1L, 1L),
-                                            .Dimnames = list(fake = c("LAM", "OAS", "SSA", "EUR", "NEU", "MEA", "REF",
-                                                                      "CAZ", "CHA", "IND", "JPN", "USA"),
-                                                             year = NULL, data = NULL)))
+                                            dim = c(12L, 1L, 1L),
+                                            dimnames = list(fake = c("LAM", "OAS", "SSA", "EUR", "NEU", "MEA", "REF",
+                                                                     "CAZ", "CHA", "IND", "JPN", "USA"),
+                                                            year = NULL, data = NULL)))
 
     expect_warning(co <- capture.output(a <- calcOutput("Test2", file = "test.mz")),
                    'Missing description for data set "Test2"')
@@ -279,31 +279,31 @@ test_that("Aggregation works", {
                "calcMalformedAggregation", "calcMalformedAggregation2")
 
   reg <- new("magpie", .Data = structure(c(54, 49, 51, 34, 16, 21, 12,
-                                           5, 4, 1, 1, 1), .Dim = c(12L, 1L, 1L),
-                                         .Dimnames = list(region = c("LAM", "OAS", "SSA", "EUR", "NEU",
-                                                                     "MEA", "REF", "CAZ", "CHA", "IND",
-                                                                     "JPN", "USA"),
-                                                          year = NULL, data = NULL)))
-  glo <- new("magpie", .Data = structure(249, .Dim = c(1L, 1L, 1L),
-                                         .Dimnames = list(region = "GLO", year = NULL, data = NULL)))
-  pan <- new("magpie", .Data = structure(249, .Dim = c(1L, 1L, 1L),
-                                         .Dimnames = list(region = "PANG", year = NULL, data = NULL)))
+                                           5, 4, 1, 1, 1), dim = c(12L, 1L, 1L),
+                                         dimnames = list(region = c("LAM", "OAS", "SSA", "EUR", "NEU",
+                                                                    "MEA", "REF", "CAZ", "CHA", "IND",
+                                                                    "JPN", "USA"),
+                                                         year = NULL, data = NULL)))
+  glo <- new("magpie", .Data = structure(249, dim = c(1L, 1L, 1L),
+                                         dimnames = list(region = "GLO", year = NULL, data = NULL)))
+  pan <- new("magpie", .Data = structure(249, dim = c(1L, 1L, 1L),
+                                         dimnames = list(region = "PANG", year = NULL, data = NULL)))
 
-  country2 <- new("magpie", .Data = structure(rep(8, 249), .Dim = c(249L, 1L, 1L),
-                                              .Dimnames = list(country = unname(getISOlist()),
-                                                               year = NULL, data = NULL)))
+  country2 <- new("magpie", .Data = structure(rep(8, 249), dim = c(249L, 1L, 1L),
+                                              dimnames = list(country = unname(getISOlist()),
+                                                              year = NULL, data = NULL)))
 
   reg2 <- new("magpie", .Data = structure(c(432, 392, 408, 272, 128, 168,
-                                            96, 40, 32, 8, 8, 8), .Dim = c(12L, 1L, 1L),
-                                          .Dimnames = list(region = c("LAM", "OAS", "SSA", "EUR", "NEU", "MEA",
-                                                                      "REF", "CAZ", "CHA", "IND", "JPN", "USA"),
-                                                           year = NULL, data = NULL)))
-  glo2 <- new("magpie", .Data = structure(1992, .Dim = c(1L, 1L, 1L),
-                                          .Dimnames = list(global = "GLO", year = NULL, data = NULL)))
+                                            96, 40, 32, 8, 8, 8), dim = c(12L, 1L, 1L),
+                                          dimnames = list(region = c("LAM", "OAS", "SSA", "EUR", "NEU", "MEA",
+                                                                     "REF", "CAZ", "CHA", "IND", "JPN", "USA"),
+                                                          year = NULL, data = NULL)))
+  glo2 <- new("magpie", .Data = structure(1992, dim = c(1L, 1L, 1L),
+                                          dimnames = list(global = "GLO", year = NULL, data = NULL)))
 
-  region1 <- new("magpie", .Data = structure(rep(24, 4), .Dim = c(4L, 1L, 1L),
-                                             .Dimnames = list(region1 = c("1", "2", "3", "4"),
-                                                              year = NULL, data = NULL)))
+  region1 <- new("magpie", .Data = structure(rep(24, 4), dim = c(4L, 1L, 1L),
+                                             dimnames = list(region1 = c("1", "2", "3", "4"),
+                                                             year = NULL, data = NULL)))
   expect_identical(nc(calcOutput("AggregationTest")), reg)
   expect_identical(nc(calcOutput("AggregationTest2")), clean_magpie(as.magpie(1)))
   expect_identical(nc(calcOutput("AggregationTest3")), reg2)
@@ -400,9 +400,9 @@ test_that("Bilateral aggregation works", {
   globalassign("calcBilateral")
   aExp <- new("magpie",
               .Data = structure(c(161.215558601782, 176.61906116643, 171.777380952381),
-                                .Dim = c(3L, 1L, 1L),
-                                .Dimnames = list(region.region1 = c("LAM.LAM", "OAS.LAM", "SSA.LAM"),
-                                                 year = NULL, data = NULL)))
+                                dim = c(3L, 1L, 1L),
+                                dimnames = list(region.region1 = c("LAM.LAM", "OAS.LAM", "SSA.LAM"),
+                                                year = NULL, data = NULL)))
 
   a <- calcOutput("Bilateral")
   getComment(a) <- NULL
