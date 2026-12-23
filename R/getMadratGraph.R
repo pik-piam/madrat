@@ -65,27 +65,27 @@ getMadratGraph <- function(packages = installedMadratUniverse(), globalenv = get
   out <- lapply(names(matches), tmpfun, matches)
   out <- do.call(rbind, out)
   # clean up output
-  colnames(out) <- c("to", "from", "raw", "class", "quote", "type")
-  out <- as.data.frame(out, stringsAsFactors = FALSE)
+  if (is.null(out)) {
+    out <- data.frame(to = character(0), from = character(0), raw = character(0),
+                      class = character(0), quote = character(0), type = character(0),
+                      stringsAsFactors = FALSE)
+  } else {
+    colnames(out) <- c("to", "from", "raw", "class", "quote", "type")
+    out <- as.data.frame(out, stringsAsFactors = FALSE)
+  }
 
-  # extract tool calls
-  pattern <- "\\btool([^( :]*)\\("
-  matches <- stri_match_all_regex(code, pattern, omit_no_match = TRUE)
-  names(matches) <- names(code)
-  tmpfun <- function(x, l) {
-    if (length(l[[x]]) == 0) {
+  # extract tool identifiers from function ASTs (covers uncalled references like aggregationFunction = toolX)
+  toolDeps <- lapply(names(code), function(callName) {
+    tools <- unique(unlist(lapply(.resolveFunctionGroup(callName), .extractToolIdentifiers)))
+    if (length(tools) == 0) {
       return(NULL)
     }
-    out <- cbind(x, l[[x]])
-    return(out)
+    return(data.frame(from = tools, to = callName, stringsAsFactors = FALSE))
+  })
+  out2 <- do.call(rbind, toolDeps)
+  if (is.null(out2)) {
+    out2 <- data.frame(from = character(0), to = character(0), stringsAsFactors = FALSE)
   }
-  out2 <- lapply(names(matches), tmpfun, matches)
-  out2 <- do.call(rbind, out2)
-  # clean up output
-  colnames(out2) <- c("to", "from", "type")
-  out2 <- as.data.frame(out2, stringsAsFactors = FALSE)
-  out2$from <- sub("(", "", out2$from, fixed = TRUE)
-  out2$class <- "tool"
 
 
   # set from info to NA for cases in which call statement could not be read properly
@@ -121,4 +121,120 @@ getMadratGraph <- function(packages = installedMadratUniverse(), globalenv = get
   }
   assign(gHash, out, envir = getOption("MadratCache"))
   return(out)
+}
+
+.resolveFunction <- function(callName) {
+  if (grepl(":::", callName, fixed = TRUE)) {
+    parts <- strsplit(callName, ":::", fixed = TRUE)[[1]]
+    return(get(parts[2], envir = asNamespace(parts[1]), inherits = FALSE))
+  }
+  return(get(callName, envir = .GlobalEnv, inherits = FALSE))
+}
+
+.resolveFunctionGroup <- function(callName) {
+  fns <- list(.resolveFunction(callName))
+  pattern <- "(^|::)read"
+  if (grepl(pattern, callName)) {
+    for (extra in c("download", "convert", "correct")) {
+      fnExtra <- try(.resolveFunction(sub(pattern, paste0("\\1", extra), callName)), silent = TRUE)
+      if (!inherits(fnExtra, "try-error")) {
+        fns <- c(fns, list(fnExtra))
+      }
+    }
+  }
+  return(fns)
+}
+
+.walkChildren <- function(expr, fn) {
+  res <- unlist(lapply(seq_along(expr), function(i) {
+    el <- expr[[i]]
+    if (missing(el)) {
+      return(character(0))
+    }
+    return(fn(el))
+  }))
+  if (is.null(res)) {
+    return(character(0))
+  }
+  return(res)
+}
+
+.collectLocals <- function(expr) {
+  if (missing(expr) || is.null(expr)) {
+    return(character(0))
+  }
+  locals <- character(0)
+  if (is.call(expr) && is.symbol(expr[[1]])) {
+    opName <- as.character(expr[[1]])
+    if (opName == "function") {
+      return(character(0))
+    }
+    if (opName %in% c("<-", "=", "for") && length(expr) >= 2 && is.symbol(expr[[2]])) {
+      locals <- as.character(expr[[2]])
+    }
+  }
+  if (is.call(expr) || is.pairlist(expr) || is.expression(expr)) {
+    return(unique(c(locals, .walkChildren(expr, .collectLocals))))
+  }
+  return(locals)
+}
+
+.walkCall <- function(expr, bound) {
+  if (is.symbol(expr[[1]])) {
+    opName <- as.character(expr[[1]])
+    if (opName %in% c("::", ":::")) {
+      if (length(expr) >= 3 && is.symbol(expr[[3]])) {
+        return(as.character(expr[[3]]))
+      }
+      return(character(0))
+    }
+    if (opName %in% c("$", "@")) {
+      if (length(expr) < 2) {
+        return(character(0))
+      }
+      el <- expr[[2]]
+      if (missing(el)) {
+        return(character(0))
+      }
+      return(.walkSymbols(el, bound))
+    }
+    if (opName == "function") {
+      fnFormals <- if (length(expr) >= 2 && is.pairlist(expr[[2]])) expr[[2]] else NULL
+      fnBody <- if (length(expr) >= 3) expr[[3]] else NULL
+      newBound <- unique(c(bound, names(fnFormals), .collectLocals(fnBody)))
+      return(c(.walkSymbols(fnFormals, newBound), .walkSymbols(fnBody, newBound)))
+    }
+  }
+  return(.walkChildren(expr, function(el) .walkSymbols(el, bound)))
+}
+
+.walkSymbols <- function(expr, bound) {
+  if (missing(expr) || is.null(expr)) {
+    return(character(0))
+  }
+  if (is.symbol(expr)) {
+    nm <- as.character(expr)
+    if (!(nm %in% bound) && nzchar(nm)) {
+      return(nm)
+    }
+    return(character(0))
+  }
+  if (is.call(expr)) {
+    return(.walkCall(expr, bound))
+  }
+  if (is.pairlist(expr) || is.expression(expr)) {
+    return(.walkChildren(expr, function(el) .walkSymbols(el, bound)))
+  }
+  return(character(0))
+}
+
+.extractToolIdentifiers <- function(fn) {
+  if (!is.function(fn)) {
+    return(character(0))
+  }
+  fnFormals <- formals(fn)
+  fnBody <- body(fn)
+  bound <- unique(c(names(fnFormals), .collectLocals(fnBody)))
+  syms <- c(.walkSymbols(fnFormals, bound), .walkSymbols(fnBody, bound))
+  return(unique(grep("^tool", syms, value = TRUE)))
 }
